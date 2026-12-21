@@ -15,7 +15,7 @@ from .implied_volatility import compute_delta
 
 logger = logging.getLogger(__name__)
 
-# interest rate: https://ycharts.com/indicators/10_year_treasury_rate#:~:text=10%20Year%20Treasury%20Rate%20is%20at%200.94%25%2C%20compared%20to%200.94,long%20term%20average%20of%204.39%25. # noqa
+# interest rate: https://ycharts.com/indicators/10_year_treasury_rate#:~:text=10%20Year%20Treasury%20Rate%20is%20at%200.94%25%2C%20compared%20to%200.94,long%20term%20average%20of%204.39%25.
 INTEREST_RATE = 1
 BUSINESS_DAYS_IN_YEAR = 252
 # Some stats on yahoo finance are only based on a few stray trades, remove those
@@ -117,7 +117,7 @@ def compute_annualized_rate_of_return(
     rate_of_return_success = (1 + profit_decimal) * odds
     rate_of_return_fail = (1 + profit_decimal_fail_case) * (1 - odds)
     effective_rate_of_return = rate_of_return_success + rate_of_return_fail
-    return effective_rate_of_return ** Decimal((BUSINESS_DAYS_IN_YEAR / days))
+    return effective_rate_of_return ** Decimal(BUSINESS_DAYS_IN_YEAR / days)
 
 
 def get_earnings(stockticker_name):
@@ -164,8 +164,8 @@ def get_current_price(stockticker_name):
         return None
     # Second element, since 2 closes are saved in cache
     if len(closes) < 2:
-        return closes[0]
-    return closes[1]
+        return closes.iloc[0]
+    return closes.iloc[1]
 
 
 def get_previous_close_price(stockticker_name):
@@ -173,7 +173,7 @@ def get_previous_close_price(stockticker_name):
     if closes is None:
         return None
     # First element, since 2 closes are saved in cache
-    return closes[0]
+    return closes.iloc[0]
 
 
 def _get_recent_closes(stockticker_name):
@@ -187,7 +187,7 @@ def _get_recent_closes(stockticker_name):
     start = time.time()
     try:
         yahoo_ticker = get_yahoo_ticker(stockticker_name)
-        yahoo_ticker_history = yahoo_ticker.history(period="5d", repair=True)
+        yahoo_ticker_history = yahoo_ticker.history(period="5d")
     except JSONDecodeError:
         return None
     if yahoo_ticker_history.empty:

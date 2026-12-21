@@ -1,11 +1,8 @@
 # option_wheel_tracker
 
-Use `pip install -r requirements.dev` to download dependencies. Then `python manage.py runserver` to start the server
-
 ## Requirements
-1. Python 3.9
+1. Python 3.13
 2. Poetry: https://python-poetry.org/docs/#installing-with-the-official-installer
-
 
 # Local Development
 
