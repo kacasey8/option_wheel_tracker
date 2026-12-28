@@ -4,7 +4,7 @@ import time
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any, Optional
+from typing import Any
 
 import pandas
 from django.contrib.auth.decorators import login_required
@@ -80,7 +80,7 @@ def _inject_earnings_into_context(context: dict, stockticker_name: str):
         context["earnings_variant"] = variant
 
 
-class PageTitleMixin(object):
+class PageTitleMixin:
     def get_page_title(self, context):
         return getattr(self, "page_title", "Option Wheel")
 
@@ -110,7 +110,7 @@ def signup_complete(request):
 
 
 def global_put_comparison(request):
-    context = {}
+    context: dict[str, Any] = {}
     result = get_global_puts()
     context["put_stats"] = result
     context["global_tickers"] = ", ".join(GLOBAL_TICKERS)
@@ -127,18 +127,17 @@ class StockTickerDetailView(PageTitleMixin, generic.DetailView):
     model = StockTicker
 
     def get_context_data(self, **kwargs):
-        context = super(StockTickerDetailView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         object = self.get_object()
         if isinstance(object, StockTicker):
             num_wheels = OptionWheel.objects.filter(stock_ticker=object.id).count()
             _inject_earnings_into_context(context, object.name)
-            result = get_put_stats_for_ticker(object)
             context["put_stats"] = sorted(
-                result["put_stats"],
+                get_put_stats_for_ticker(object),
                 key=lambda put: put["annualized_rate_of_return_decimal"],
                 reverse=True,
             )
-            context["current_price"] = result["current_price"]
+            context["current_price"] = get_current_price(object.name)
             context["num_wheels"] = num_wheels
         return context
 
@@ -273,11 +272,9 @@ def all_completed_wheels(request):
     return render(request, "all_completed_wheels.html", context=context)
 
 
-def _setup_context_for_wheels(
-    active: bool, user: Optional[User] = None
-) -> dict[str, Any]:
+def _setup_context_for_wheels(active: bool, user: User | None = None) -> dict[str, Any]:
     start = time.time()
-    context = {}
+    context: dict[str, Any] = {}
     wheels = (
         OptionWheel.objects.filter(is_active=active)
         .prefetch_related("option_purchases")
@@ -293,13 +290,13 @@ def _setup_context_for_wheels(
         wheel.add_purchase_data(fetch_price=active)
     context["wheels"] = wheels
     end = time.time()
-    logger.info(f"wheel context: active:{active}, user:{user}, time: {end-start}")
+    logger.info(f"wheel context: active:{active}, user:{user}, time: {end - start}")
     return context
 
 
 def todays_active_wheels(request):
     date = _get_last_trading_day()
-    context = {}
+    context: dict[str, Any] = {}
     wheels = (
         OptionWheel.objects.filter(is_active=True)
         .prefetch_related("option_purchases")
@@ -309,10 +306,9 @@ def todays_active_wheels(request):
     )
     todays_wheels = []
     for wheel in wheels:
-        if wheel.last_purchase:
-            if date == wheel.last_purchase.purchase_date.date():
-                wheel.add_purchase_data()
-                todays_wheels.append(wheel)
+        if wheel.last_purchase and date == wheel.last_purchase.purchase_date.date():
+            wheel.add_purchase_data()
+            todays_wheels.append(wheel)
     context["wheels"] = todays_wheels
     context["date"] = date
     context["page_title"] = "Today's Active Wheels"
@@ -324,7 +320,7 @@ class OptionWheelDetailView(PageTitleMixin, generic.DetailView):
     context_object_name = "wheel"
 
     def get_context_data(self, **kwargs):
-        context = super(OptionWheelDetailView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         option_wheel = OptionWheel.objects.get(pk=self.kwargs.get("pk"))
         option_wheel.add_purchase_data()
         context["wheel_data"] = option_wheel
@@ -386,7 +382,7 @@ class OptionWheelCreate(PageTitleMixin, generic.edit.CreateView):
         return {"user": user, "is_active": True}
 
     def get_form_kwargs(self):
-        kwargs = super(OptionWheelCreate, self).get_form_kwargs()
+        kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
         return kwargs
 
@@ -399,7 +395,7 @@ class OptionWheelUpdate(PageTitleMixin, generic.edit.UpdateView):
     form_class = OptionWheelForm
 
     def get_form_kwargs(self):
-        kwargs = super(OptionWheelUpdate, self).get_form_kwargs()
+        kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
         return kwargs
 
@@ -407,6 +403,8 @@ class OptionWheelUpdate(PageTitleMixin, generic.edit.UpdateView):
         object = self.get_object()
         if isinstance(object, OptionWheel):
             return reverse("wheel-detail", args=[str(object.id)])
+        else:
+            raise TypeError("invalid option wheel object")
 
     def get_page_title(self, context):
         object = self.get_object()
@@ -429,7 +427,7 @@ class OptionPurchaseDetailView(PageTitleMixin, LoginRequiredMixin, generic.Detai
     model = OptionPurchase
 
     def get_context_data(self, **kwargs):
-        context = super(OptionPurchaseDetailView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         object = self.get_object()
         if isinstance(object, OptionPurchase):
             context["can_edit"] = object.user == self.request.user
@@ -472,7 +470,7 @@ class OptionPurchaseCreate(PageTitleMixin, LoginRequiredMixin, generic.edit.Crea
         }
 
     def get_context_data(self, **kwargs):
-        context = super(OptionPurchaseCreate, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         option_wheel = OptionWheel.objects.get(pk=self.kwargs.get("wheel_id"))
         context["option_wheel"] = option_wheel
         _inject_earnings_into_context(context, option_wheel.stock_ticker.name)
@@ -502,7 +500,7 @@ class OptionPurchaseUpdate(PageTitleMixin, LoginRequiredMixin, generic.edit.Upda
     form_class = OptionPurchaseForm
 
     def get_context_data(self, **kwargs):
-        context = super(OptionPurchaseUpdate, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         object = self.get_object()
         if isinstance(object, OptionPurchase):
             context["option_wheel"] = object
@@ -555,7 +553,7 @@ def _setup_context_for_total_profit(user):
     no_quantity_wheel_count = 0
     collateral_on_the_line_per_day = defaultdict(float)
     profit_per_day = defaultdict(float)
-    yearly_account_profits = {}
+    yearly_account_profits: dict[int, dict[str, Any]] = {}
     accounts = []
     for wheel in wheels:
         if (
