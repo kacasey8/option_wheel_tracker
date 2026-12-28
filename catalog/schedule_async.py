@@ -28,7 +28,8 @@ def get_global_puts() -> list:
     for ticker in tickers:
         put_stats += get_put_stats_for_ticker(
             ticker, maximum_option_days=5, options_per_day_to_consider=5
-        )["put_stats"]
+        )
+
     result = sorted(
         put_stats,
         key=lambda put: put["annualized_rate_of_return_decimal"],
@@ -56,7 +57,7 @@ def _run_global_put_comparison():
     for stock_ticker in StockTicker.objects.all():
         put_stats += get_put_stats_for_ticker(
             stock_ticker, maximum_option_days=2, options_per_day_to_consider=3
-        )["put_stats"]
+        )
     result = sorted(
         put_stats,
         key=lambda put: put["annualized_rate_of_return_decimal"],

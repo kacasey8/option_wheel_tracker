@@ -15,6 +15,9 @@
 ## Run local dev server:
 `poetry run python manage.py runserver`
 
+## Clear local cache:
+`poetry run python manage.py shell -c "from django.core.cache import cache; cache.clear()"`
+
 # Deployment
 1. Install `flyctl` https://fly.io/docs/flyctl/installing/
 2. Run `fly deploy`

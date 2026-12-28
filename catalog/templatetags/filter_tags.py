@@ -6,7 +6,7 @@ register = template.Library()
 @register.filter
 def percentage(value):
     try:
-        return "{:.2%}".format(value)
+        return f"{value:.2%}"
     except (ValueError, TypeError):
         return value
 

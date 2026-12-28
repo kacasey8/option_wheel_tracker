@@ -1,7 +1,7 @@
-from typing import Optional
+from typing import Any
 
 
-def configure_logging(log_level: str, log_path: Optional[str] = None) -> dict:
+def configure_logging(log_level: str, log_path: str | None = None) -> dict:
     log_config = {
         "version": 1,  # the dictConfig format version
         "disable_existing_loggers": False,  # retain the default loggers
@@ -10,7 +10,7 @@ def configure_logging(log_level: str, log_path: Optional[str] = None) -> dict:
         },
         "handlers": {},
     }
-    catalog_logger = {"level": log_level, "handlers": []}
+    catalog_logger: dict[str, Any] = {"level": log_level, "handlers": []}
     if log_path:
         # add a rotating file handler, but only if there's a log path
         file_handler = {

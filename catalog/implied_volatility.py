@@ -3,7 +3,7 @@ from math import exp, log, sqrt
 from scipy.special import ndtr
 from scipy.stats import norm
 
-# taken from https://github.com/kpmooney/numerical_methods_youtube/blob/master/root_finding/implied_volatility/find_vol_put.py # noqa
+# taken from https://github.com/kpmooney/numerical_methods_youtube/blob/master/root_finding/implied_volatility/find_vol_put.py
 
 # volatility moves by less than 1%
 TOLERANCE = 0.01

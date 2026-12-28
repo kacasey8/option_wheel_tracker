@@ -1,7 +1,6 @@
 import math
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
 
 from django.conf import settings
 from django.db import models
@@ -187,14 +186,14 @@ class OptionWheel(models.Model):
         return self._option_purchase_list
 
     @property
-    def opening_purchase(self) -> Optional[OptionPurchase]:
+    def opening_purchase(self) -> OptionPurchase | None:
         """The opening purchase is actually the last one in the purchase list."""
         if self.option_purchase_list:
             return self.option_purchase_list[len(self.option_purchase_list) - 1]
         return None
 
     @property
-    def last_purchase(self) -> Optional[OptionPurchase]:
+    def last_purchase(self) -> OptionPurchase | None:
         """The last recent purchase is the first one in the purchase list."""
         if self.option_purchase_list:
             return self.option_purchase_list[0]
@@ -223,14 +222,14 @@ class OptionWheel(models.Model):
         return self.expiration_date < today
 
     @property
-    def cost_basis(self) -> Optional[Decimal]:
+    def cost_basis(self) -> Decimal | None:
         revenue = self.revenue
         if revenue is None or not self.opening_purchase:
             return None
         return self.opening_purchase.strike - revenue
 
     @property
-    def revenue(self) -> Optional[Decimal]:
+    def revenue(self) -> Decimal | None:
         purchases = self.option_purchase_list
         if not purchases:
             return None

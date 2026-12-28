@@ -45,6 +45,7 @@ def _get_option_days(stockticker_name, maximum_option_days):
     except Exception:
         # On certain downloads yahoo finance might fail :(.
         # Let's avoid caching in that case
+        logger.exception("Exception in _get_option_days")
         result = None
 
     return result
@@ -64,7 +65,7 @@ def _get_option_chain(stockticker_name, option_day, is_call):
         result = option_chain.puts
     cache.set(cache_key, result, YAHOO_FINANCE_CACHE_TIMEOUT)
     ending = time.time() - start
-    logging.info(f"fetched option chain {stockticker_name}: {option_day} took {ending}")
+    logger.info(f"fetched option chain {stockticker_name}: {option_day} took {ending}")
     return result
 
 
@@ -95,7 +96,7 @@ def _get_odds_otm(current_price, strike, days_to_expiry, put_price) -> Decimal:
     try:
         result = Decimal(float(put_delta) + 1)
     except ValueError:
-        raise Exception("invalid put delta", put_delta)
+        raise ValueError("invalid put delta", put_delta)
     cache.set(cache_key, result, YAHOO_FINANCE_CACHE_TIMEOUT)
     return result
 
@@ -108,11 +109,10 @@ def compute_annualized_rate_of_return(
     days: float,
     profit_decimal_fail_case: Decimal = Decimal(0),
 ) -> Decimal:
-    if days < 5:
-        # typically you can't do options faster than once a week, so assume the minimum
-        #  timeframe is 5 days. This could be unnecessarily punishing toward short time
-        # frame, but is perhaps more realistic
-        days = 5
+    days = max(days, 5)
+    # typically you can't do options faster than once a week, so assume the minimum
+    # timeframe is 5 days. This could be unnecessarily punishing toward short time
+    # frame, but is perhaps more realistic
 
     rate_of_return_success = (1 + profit_decimal) * odds
     rate_of_return_fail = (1 + profit_decimal_fail_case) * (1 - odds)
@@ -142,12 +142,12 @@ def get_earnings(stockticker_name):
                 if d.date() >= datetime.now().date()
             ]
             if len(future_earnings_dates) > 0:
-                result = sorted(future_earnings_dates)[0]
+                result = min(future_earnings_dates)
             else:
                 result = "no earnings"
-    except Exception as e:
+    except Exception:
         # Handle yahoo finance download failure.
-        logger.error(f"failed to get {e}")
+        logger.exception("Exception in get_earnings")
         result = None
 
     cache.set(cache_key, result, YAHOO_FINANCE_LONG_CACHE_TIMEOUT)
@@ -202,17 +202,17 @@ def _get_recent_closes(stockticker_name):
 # only look at the 10 closest option days, so about 2 months weekly options
 def get_put_stats_for_ticker(
     ticker, maximum_option_days=10, options_per_day_to_consider=10
-):
+) -> list:
     ticker_name = ticker.name
     current_price = get_current_price(ticker_name)
     earnings = get_earnings(ticker_name)
     if current_price is None:
-        return {"put_stats": [], "current_price": None}
+        return []
     put_stats = []
     option_days = _get_option_days(ticker_name, maximum_option_days)
     if option_days is None:
         # can happen if option days fails to download
-        return {"put_stats": [], "current_price": None}
+        return []
     for option_day in option_days:
         puts = _get_option_chain(ticker_name, option_day, is_call=False)
         interesting_indicies = puts[puts["strike"].gt(current_price)].index
@@ -244,7 +244,7 @@ def get_put_stats_for_ticker(
                 if earnings and earnings <= option_day_as_date_object:
                     put_stat.update({"includes_earnings": True})
                 put_stats.append(put_stat)
-    return {"put_stats": put_stats, "current_price": current_price}
+    return put_stats
 
 
 # only look at the 10 closest option days, so about 2 months on weekly options
@@ -438,7 +438,7 @@ def compute_call_stat(
     if isinstance(call_delta, float):
         odds = Decimal(call_delta)
     else:
-        raise Exception("invalid call delta", call_delta)
+        raise TypeError("invalid call delta", call_delta)
 
     annualized_rate_of_return = compute_annualized_rate_of_return(
         call_max_profit_decimal, odds, days_to_expiry

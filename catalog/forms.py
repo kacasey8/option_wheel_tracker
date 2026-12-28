@@ -1,4 +1,5 @@
 import datetime
+from typing import Any, ClassVar
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
@@ -12,7 +13,7 @@ from catalog.models import Account, OptionPurchase, OptionWheel, StockTicker
 class SignupForm(UserCreationForm):
     email = forms.EmailField(required=True)
 
-    class Meta:
+    class Meta(UserCreationForm.Meta):
         model = User
         fields = ("username", "email")
 
@@ -30,7 +31,7 @@ class AccountForm(forms.ModelForm):
     class Meta:
         model = Account
         fields = ("user", "name")
-        widgets = {
+        widgets: ClassVar[dict[str, Any]] = {
             "user": forms.widgets.HiddenInput(),
         }
 
@@ -39,14 +40,14 @@ class OptionWheelForm(forms.ModelForm):
     class Meta:
         model = OptionWheel
         fields = ("user", "stock_ticker", "account", "quantity", "is_active")
-        widgets = {
+        widgets: ClassVar[dict[str, Any]] = {
             "user": forms.widgets.HiddenInput(),
             "is_active": forms.widgets.HiddenInput(),
         }
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)  # pop the 'user' from kwargs dictionary
-        super(OptionWheelForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["account"] = forms.ModelChoiceField(
             required=False,
             queryset=Account.objects.filter(user=user),
@@ -58,7 +59,7 @@ class OptionPurchaseForm(forms.ModelForm):
     class Meta:
         model = OptionPurchase
         fields = "__all__"
-        widgets = {
+        widgets: ClassVar[dict[str, Any]] = {
             "purchase_date": forms.widgets.DateInput(attrs={"type": "date"}),
             "expiration_date": forms.widgets.DateInput(attrs={"type": "date"}),
             "strike": forms.widgets.NumberInput(
@@ -75,7 +76,9 @@ class OptionPurchaseForm(forms.ModelForm):
         }
 
     def clean(self):
-        cleaned_data = super(OptionPurchaseForm, self).clean()
+        cleaned_data = super().clean()
+        if not cleaned_data:
+            raise ValueError("invalid cleaned data in option purchase form")
         purchase_date = cleaned_data["purchase_date"].date()
         expiration_date = cleaned_data["expiration_date"]
 
