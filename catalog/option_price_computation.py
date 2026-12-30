@@ -10,7 +10,7 @@ import yfinance
 from django.core.cache import cache
 
 from .business_day_count import busday_count_inclusive
-from .constants import DELISTED_TICKERS
+from .constants import DELISTED_TICKERS, NO_EARNINGS_TICKERS
 from .implied_volatility import compute_delta
 
 logger = logging.getLogger(__name__)
@@ -132,7 +132,10 @@ def get_earnings(stockticker_name):
     logger.info(f"starting earnings: {stockticker_name}")
     try:
         yahoo_ticker = get_yahoo_ticker(stockticker_name)
-        if yahoo_ticker.earnings_dates is None:
+        if (
+            stockticker_name in NO_EARNINGS_TICKERS
+            or yahoo_ticker.earnings_dates is None
+        ):
             # handle tickers with no earnings
             result = "no earnings"
         else:
